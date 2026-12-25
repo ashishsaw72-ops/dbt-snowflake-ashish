@@ -1,0 +1,33 @@
+name: Deploy
+on:
+  # Automatic runs are paused until the Snowflake secrets are set. Uncomment to resume.
+  # push:
+  #   branches: [main]
+  # schedule:
+  #   - cron: "0 6 * * *" # daily, 06:00 UTC
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy-prod
+env:
+  DBT_TARGET: prod
+  SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+  SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+  SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: ${{ secrets.SNOWFLAKE_PRIVATE_KEY_PASSPHRASE }}
+  SNOWFLAKE_PRIVATE_KEY_PATH: /tmp/snowflake_key.p8
+jobs:
+  dbt:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r requirements.txt
+      - name: Write private key
+        env:
+          KEY: ${{ secrets.SNOWFLAKE_PRIVATE_KEY }}
+        run: umask 077 && printf '%s\n' "$KEY" > "$SNOWFLAKE_PRIVATE_KEY_PATH"
+      - run: dbt deps
+      - run: dbt build

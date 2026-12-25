@@ -1,0 +1,8 @@
+snapshots:
+  - name: snap_customers
+    description: History (SCD type 2) of customer segment, balance and nation.
+    relation: ref('stg_tpch__customers')
+    config:
+      unique_key: customer_key
+      strategy: check
+      check_cols: [market_segment, account_balance, nation_key]

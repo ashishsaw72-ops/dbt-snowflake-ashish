@@ -1,0 +1,11 @@
+sources:
+  - name: tpch
+    description: Snowflake's built-in TPC-H sample data. Static, so no freshness checks are set.
+    database: SNOWFLAKE_SAMPLE_DATA
+    schema: TPCH_SF1
+    tables:
+      - name: customer
+      - name: orders
+      - name: lineitem
+      - name: nation
+      - name: region

@@ -1,0 +1,10 @@
+seeds:
+  - name: order_statuses
+    description: Readable names for order status codes.
+    config:
+      column_types:
+        order_status_code: varchar(1)
+        order_status: varchar(30)
+    columns:
+      - name: order_status_code
+        data_tests: [unique, not_null]

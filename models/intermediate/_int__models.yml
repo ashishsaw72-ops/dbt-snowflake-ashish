@@ -1,0 +1,17 @@
+models:
+  - name: int_line_items_by_order
+    description: Line items summed to one row per order.
+
+unit_tests:
+  - name: line_items_are_summed_per_order
+    model: int_line_items_by_order
+    given:
+      - input: ref('stg_tpch__line_items')
+        rows:
+          - {order_key: 1, quantity: 2, gross_amount: 100, net_amount: 90, total_amount: 99}
+          - {order_key: 1, quantity: 3, gross_amount: 50, net_amount: 50, total_amount: 55}
+          - {order_key: 2, quantity: 1, gross_amount: 10, net_amount: 10, total_amount: 11}
+    expect:
+      rows:
+        - {order_key: 1, line_item_count: 2, total_quantity: 5, gross_amount: 150, net_amount: 140, total_amount: 154}
+        - {order_key: 2, line_item_count: 1, total_quantity: 1, gross_amount: 10, net_amount: 10, total_amount: 11}

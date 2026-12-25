@@ -1,0 +1,59 @@
+models:
+  - name: stg_tpch__customers
+    description: One row per customer.
+    columns:
+      - name: customer_key
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: nation_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_tpch__nations')
+                field: nation_key
+
+  - name: stg_tpch__orders
+    description: One row per order.
+    columns:
+      - name: order_key
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: customer_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_tpch__customers')
+                field: customer_key
+      - name: order_status_code
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["O", "F", "P"]
+
+  - name: stg_tpch__line_items
+    description: One row per order line, with discounted and taxed amounts.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [order_key, line_number]
+    columns:
+      - name: order_key
+        data_tests: [not_null]
+      - name: net_amount
+        description: Gross amount after discount, before tax.
+      - name: total_amount
+        description: Gross amount after discount, including tax.
+
+  - name: stg_tpch__nations
+    description: One row per nation.
+    columns:
+      - name: nation_key
+        data_tests: [unique, not_null]
+
+  - name: stg_tpch__regions
+    description: One row per region.
+    columns:
+      - name: region_key
+        data_tests: [unique, not_null]

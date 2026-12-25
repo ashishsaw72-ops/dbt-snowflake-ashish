@@ -1,0 +1,36 @@
+name: CI
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+permissions:
+  contents: read
+concurrency:
+  group: ci-pr-${{ github.event.number }}
+env:
+  DBT_TARGET: ci
+  SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+  SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+  SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: ${{ secrets.SNOWFLAKE_PRIVATE_KEY_PASSPHRASE }}
+  SNOWFLAKE_PRIVATE_KEY_PATH: /tmp/snowflake_key.p8
+  SNOWFLAKE_DATABASE: ANALYTICS_DEV
+  SNOWFLAKE_SCHEMA: ci_pr_${{ github.event.number }}
+jobs:
+  dbt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r requirements.txt
+      - name: Write private key
+        env:
+          KEY: ${{ secrets.SNOWFLAKE_PRIVATE_KEY }}
+        run: umask 077 && printf '%s\n' "$KEY" > "$SNOWFLAKE_PRIVATE_KEY_PATH"
+      - run: dbt deps
+      - if: github.event.action != 'closed'
+        run: sqlfluff lint models tests
+      - if: github.event.action != 'closed'
+        run: dbt build
+      - name: Drop this pull request's schemas
+        if: github.event.action == 'closed'
+        run: dbt run-operation drop_ci_schemas
